@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-light-primary: #0037B0;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #1D4ED8;
+  --color-light-secondary: #006C4A;
+  --color-light-secondary-container: #82F5C1;
+  --color-light-on-secondary-container: #003825;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #410002;
+  --color-light-background: #FAF8FF;
+  --color-light-on-background: #131B2E;
+  --color-light-surface: #FAF8FF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F2F3FF;
+  --color-light-surface-container: #EAEDFF;
+  --color-light-surface-container-high: #E2E7FF;
+  --color-light-on-surface: #131B2E;
+  --color-light-surface-variant: #E0E1F4;
+  --color-light-on-surface-variant: #434655;
+  --color-light-outline: #747686;
+  --color-light-outline-variant: #C4C5D7;
+
+  --font-headline: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Lato", sans-serif;
+  --font-label: "Lato", sans-serif;
+  --font-mono: "Red Hat Mono", monospace;
+}
