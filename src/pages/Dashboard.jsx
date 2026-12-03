@@ -135,9 +135,12 @@ export default function Dashboard() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
+  const requestIdRef = useRef(0);
+  const hasLoadedRef = useRef(false);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -174,7 +177,10 @@ export default function Dashboard() {
   }, [searchInput]);
 
   const loadEmployees = useCallback(async () => {
-    setLoading(true);
+    const requestId = ++requestIdRef.current;
+    if (hasLoadedRef.current) {
+      setRefreshing(true);
+    }
     setFetchError('');
     try {
       const response = await fetchEmployees({
@@ -186,6 +192,8 @@ export default function Dashboard() {
         page,
         limit,
       });
+
+      if (requestId !== requestIdRef.current) return;
 
       const nextEmployees = response.data || [];
       setEmployees(nextEmployees);
@@ -204,10 +212,15 @@ export default function Dashboard() {
         prev.filter((id) => nextEmployees.some((emp) => emp._id === id))
       );
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       const message = getApiErrorMessage(error, 'Failed to fetch employees.');
       setFetchError(message);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        hasLoadedRef.current = true;
+        setInitialLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [debouncedSearch, statusFilter, departmentFilter, sortBy, sortOrder, page, limit]);
 
@@ -912,7 +925,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={handleExportCsv}
-              disabled={exporting || loading}
+              disabled={exporting || initialLoading}
               className="inline-flex items-center justify-center gap-1.5 rounded-[6px] border border-[#C4C5D7] bg-[#FFFFFF] px-2.5 py-1.5 font-label text-[13px] font-bold text-[#131B2E] transition-colors duration-100 hover:bg-[#F2F3FF] focus-visible:ring-2 focus-visible:ring-[#0037B0] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               {exporting ? (
@@ -979,7 +992,8 @@ export default function Dashboard() {
         <section className="flex flex-col gap-3">
           <EmployeeTable
             employees={employees}
-            loading={loading}
+            loading={initialLoading}
+            fetching={refreshing}
             hasActiveFilters={hasActiveFilters}
             sortBy={sortBy}
             sortOrder={sortOrder}

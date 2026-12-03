@@ -157,6 +157,7 @@ function LoadingSkeleton() {
 export default function EmployeeTable({
   employees = [],
   loading = false,
+  fetching = false,
   hasActiveFilters = false,
   sortBy = 'createdAt',
   sortOrder = 'desc',
@@ -205,7 +206,11 @@ export default function EmployeeTable({
   );
 
   return (
-    <div className="w-full overflow-hidden rounded-[8px] border border-[#C4C5D7] bg-[#FFFFFF]">
+    <div
+      className={`w-full overflow-hidden rounded-[8px] border border-[#C4C5D7] bg-[#FFFFFF] transition-opacity duration-150 ${
+        fetching ? 'opacity-75' : 'opacity-100'
+      }`}
+    >
       {employees.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F2F3FF] text-[#747686]">
