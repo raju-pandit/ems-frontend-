@@ -9,8 +9,8 @@ import {
   registerAdmin,
 } from '../services/employeeApi';
 
-const DEFAULT_DEMO_EMAIL = 'admin@bmdudigital.com';
-const DEFAULT_DEMO_PASS = 'bmdu-admin-2026';
+const DEFAULT_DEMO_EMAIL = 'bmdu@gmail.com';
+const DEFAULT_DEMO_PASS = 'bmduadmin';
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -83,26 +83,6 @@ export default function SignIn() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setSubmitting(true);
-    setFeedback({ type: 'success', text: 'Verifying BMDU Google Workspace session...' });
-    try {
-      await loginAdmin({
-        email: DEFAULT_DEMO_EMAIL,
-        password: DEFAULT_DEMO_PASS,
-      });
-      toast.success('Signed in via Google Workspace');
-      navigate('/', { replace: true });
-    } catch (error) {
-      setFeedback({
-        type: 'error',
-        text: getApiErrorMessage(error, 'Google Workspace sign-in failed.'),
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleForgotPassword = () => {
     const targetEmail = email.trim() || 'your work email';
     setFeedback({
@@ -139,25 +119,15 @@ export default function SignIn() {
           </span>
         </div>
 
-        <blockquote className="flex max-w-md flex-col gap-4">
-          <p className="font-headline text-[20px] font-semibold leading-[30px] tracking-[-0.2px] text-[#DAE2FD]">
-            &ldquo;The most reliable and efficient way to manage our employee records. It has
-            completely streamlined how we track teams and departments at BMDU.&rdquo;
+        <div className="flex max-w-md flex-col gap-3">
+          <h2 className="font-headline text-[24px] font-bold leading-[30px] tracking-[-0.3px] text-[#DAE2FD]">
+            Employee Directory &amp; HR Administration
+          </h2>
+          <p className="font-body text-[14px] leading-[22px] text-[#C4C5D7]">
+            Manage employee records, department assignments, and active team status securely across
+            BMDU.
           </p>
-          <footer className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#222A3D] font-label text-[12px] font-bold text-[#B7C4FF]">
-              MI
-            </div>
-            <div className="flex flex-col">
-              <cite className="font-label text-[14px] font-bold not-italic text-[#DAE2FD]">
-                Meera Iyer
-              </cite>
-              <span className="font-body text-[13px] text-[#C4C5D7]">
-                People Operations Lead, BMDU
-              </span>
-            </div>
-          </footer>
-        </blockquote>
+        </div>
 
         <div className="flex items-center justify-between gap-3">
           <span className="font-body text-[13px] text-[#C4C5D7]">
@@ -220,7 +190,7 @@ export default function SignIn() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="employee@bmdudigital.com"
+                placeholder="bmdu@gmail.com"
                 className={inputClass}
               />
             </label>
@@ -291,41 +261,6 @@ export default function SignIn() {
               <span>{mode === 'register' ? 'Create account & sign in' : 'Sign in'}</span>
             </button>
           </form>
-
-          <div className="relative flex items-center justify-center">
-            <div className="w-full border-t border-[#C4C5D7]" />
-            <span className="bg-[#FFFFFF] px-3 font-body text-[13px] whitespace-nowrap text-[#434655]">
-              Or continue with
-            </span>
-            <div className="w-full border-t border-[#C4C5D7]" />
-          </div>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleGoogleSignIn}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] border border-[#C4C5D7] bg-[#FFFFFF] px-4 py-2.5 font-label text-[14px] font-bold text-[#131B2E] transition-colors duration-100 hover:bg-[#F2F3FF] focus-visible:ring-2 focus-visible:ring-[#0037B0] focus-visible:outline-none disabled:opacity-60"
-          >
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
-              />
-            </svg>
-            <span>Sign in with Google</span>
-          </button>
 
           <div className="flex flex-col items-center gap-2 pt-2">
             <p className="font-body text-[13px] text-[#434655]">

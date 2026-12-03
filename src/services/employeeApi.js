@@ -129,11 +129,11 @@ export const clearAuthSession = () => {
   const existing = getAuthSession();
   const user = existing?.user || {
     name: 'Admin User',
-    email: 'admin@bmdudigital.com',
+    email: 'bmdu@gmail.com',
   };
   const summary = {
     name: user.name || 'Admin User',
-    email: user.email || 'admin@bmdudigital.com',
+    email: user.email || 'bmdu@gmail.com',
     initials: computeInitials(user.name || 'Admin User'),
     signedOutAt: new Date().toISOString(),
   };
@@ -158,7 +158,7 @@ export const getLastSignOutSummary = () => {
   }
   return {
     name: 'Admin User',
-    email: 'admin@bmdudigital.com',
+    email: 'bmdu@gmail.com',
     initials: 'AD',
     signedOutAt: new Date().toISOString(),
   };
@@ -196,15 +196,15 @@ export const loginAdmin = async ({ email, password }) => {
   } catch (error) {
     if (
       error?.response?.status === 404 &&
-      normalizedEmail === 'admin@bmdudigital.com' &&
-      password === 'bmdu-admin-2026'
+      normalizedEmail === 'bmdu@gmail.com' &&
+      password === 'bmduadmin'
     ) {
       const fallbackSession = {
         token: `bmdu-session-${Date.now()}`,
         user: {
           id: 'default-admin',
           name: 'Admin User',
-          email: 'admin@bmdudigital.com',
+          email: 'bmdu@gmail.com',
           role: 'Admin',
         },
       };

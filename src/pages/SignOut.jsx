@@ -93,7 +93,7 @@ export default function SignOut() {
                     {summary?.name || 'Admin User'}
                   </span>
                   <span className="truncate font-body text-[13px] text-[#434655]">
-                    {summary?.email || 'admin@bmdudigital.com'}
+                    {summary?.email || 'bmdu@gmail.com'}
                   </span>
                 </div>
               </div>

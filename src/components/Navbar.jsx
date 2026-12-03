@@ -12,7 +12,7 @@ const getInitials = (name = 'Admin User') => {
 
 export default function Navbar({ onOpenMobileSidebar, currentUser, onSignOut }) {
   const userName = currentUser?.name || 'Admin Workspace';
-  const userEmail = currentUser?.email || 'admin@bmdudigital.com';
+  const userEmail = currentUser?.email || 'bmdu@gmail.com';
   const initials = getInitials(userName);
   return (
     <header className="sticky top-0 z-20 border-b border-[#C4C5D7] bg-[#FFFFFF]">
