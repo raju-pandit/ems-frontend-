@@ -1,7 +1,10 @@
 import axios from 'axios';
 import { z } from 'zod';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+  .trim()
+  .replace(/\/+$/, '');
+const API_BASE_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 const PHONE_ALLOWED_CHARS_REGEX = /^[+\d\s().-]+$/;
 const NAME_REGEX = /^[A-Za-z][A-Za-z\s.'-]*$/;
 const DEPARTMENT_REGEX = /^(?=.*[A-Za-z]{2,})[A-Za-z\s&/.-]+$/;
@@ -80,7 +83,7 @@ export const validateEmployeeForm = (values) => {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 75000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -92,10 +95,10 @@ export const getApiErrorMessage = (error, fallback = 'An unexpected error occurr
     return error.response.data.message;
   }
   if (error?.code === 'ECONNABORTED') {
-    return 'Request timed out. Please check your connection and try again.';
+    return 'Server is waking up or request timed out. Please click Retry in a few seconds.';
   }
   if (error?.message === 'Network Error') {
-    return 'Unable to reach the server. Ensure the backend API is running.';
+    return 'Unable to reach the server. Ensure the backend API is running and CORS allows this domain.';
   }
   return error?.message || fallback;
 };
@@ -104,8 +107,17 @@ export const fetchEmployees = async (params = {}) => {
   const cleanParams = Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')
   );
-  const { data } = await apiClient.get('/employees', { params: cleanParams });
-  return data;
+  try {
+    const { data } = await apiClient.get('/employees', { params: cleanParams });
+    return data;
+  } catch (error) {
+    if (error?.code === 'ECONNABORTED') {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const { data } = await apiClient.get('/employees', { params: cleanParams });
+      return data;
+    }
+    throw error;
+  }
 };
 
 export const fetchEmployeeById = async (id) => {
