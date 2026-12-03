@@ -1,6 +1,17 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import Dashboard from './pages/Dashboard';
+import SignIn from './pages/SignIn';
+import SignOut from './pages/SignOut';
+import { isAuthenticated } from './services/employeeApi';
+
+function ProtectedRoute({ children }) {
+  const location = useLocation();
+  if (!isAuthenticated()) {
+    return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
+  }
+  return children;
+}
 
 export default function App() {
   return (
@@ -42,7 +53,16 @@ export default function App() {
         }}
       />
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/signout" element={<SignOut />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

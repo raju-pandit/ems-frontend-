@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -8,6 +9,7 @@ import {
   Download,
   FileUp,
   Loader2,
+  LogOut,
   MinusCircle,
   RefreshCw,
   Search,
@@ -23,11 +25,13 @@ import EmployeeForm from '../components/EmployeeForm';
 import EmployeeDetails from '../components/EmployeeDetails';
 import {
   bulkDeleteEmployees,
+  clearAuthSession,
   createEmployee,
   deleteEmployee,
   employeeFormSchema,
   fetchEmployees,
   getApiErrorMessage,
+  getAuthSession,
   importEmployeesBulk,
   updateEmployee,
 } from '../services/employeeApi';
@@ -115,6 +119,8 @@ const escapeCsvField = (value) => {
 };
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+  const currentUser = getAuthSession()?.user || null;
   const [employees, setEmployees] = useState([]);
   const [stats, setStats] = useState({
     totalEmployees: 0,
@@ -762,6 +768,24 @@ export default function Dashboard() {
             )}
           </div>
         </nav>
+
+        <div className="border-t border-[#E1E2EC] p-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss();
+              clearAuthSession();
+              navigate('/signout', { replace: true });
+            }}
+            title={collapsed ? 'Sign out' : undefined}
+            className={`flex w-full items-center rounded-[6px] py-1.5 font-label text-[13px] font-bold text-[#434655] transition-colors duration-100 hover:bg-[#F2F3FF] hover:text-[#131B2E] ${
+              collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5 text-left'
+            }`}
+          >
+            <LogOut className="h-4 w-4 shrink-0 text-[#747686]" aria-hidden="true" />
+            {!collapsed && <span>Sign out</span>}
+          </button>
+        </div>
       </>
     );
   };
@@ -809,7 +833,15 @@ export default function Dashboard() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Navbar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
+        <Navbar
+          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          currentUser={currentUser}
+          onSignOut={() => {
+            toast.dismiss();
+            clearAuthSession();
+            navigate('/signout', { replace: true });
+          }}
+        />
 
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 md:px-5">
         <section className="flex flex-col justify-between gap-3 xl:flex-row xl:items-end">

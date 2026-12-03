@@ -89,6 +89,144 @@ export const apiClient = axios.create({
   },
 });
 
+const AUTH_STORAGE_KEY = 'bmdu_auth_session';
+const SIGNOUT_STORAGE_KEY = 'bmdu_last_signout';
+
+const computeInitials = (name = 'Admin User') => {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'AD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+export const getAuthSession = () => {
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.token || !parsed?.user?.email) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+export const isAuthenticated = () => Boolean(getAuthSession()?.token);
+
+export const setAuthSession = (session) => {
+  try {
+    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    window.sessionStorage.removeItem(SIGNOUT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+};
+
+export const clearAuthSession = () => {
+  const existing = getAuthSession();
+  const user = existing?.user || {
+    name: 'Admin User',
+    email: 'admin@bmdudigital.com',
+  };
+  const summary = {
+    name: user.name || 'Admin User',
+    email: user.email || 'admin@bmdudigital.com',
+    initials: computeInitials(user.name || 'Admin User'),
+    signedOutAt: new Date().toISOString(),
+  };
+  try {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    window.sessionStorage.setItem(SIGNOUT_STORAGE_KEY, JSON.stringify(summary));
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  return summary;
+};
+
+export const getLastSignOutSummary = () => {
+  try {
+    const raw = window.sessionStorage.getItem(SIGNOUT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.email) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return {
+    name: 'Admin User',
+    email: 'admin@bmdudigital.com',
+    initials: 'AD',
+    signedOutAt: new Date().toISOString(),
+  };
+};
+
+export const clearLastSignOutSummary = () => {
+  try {
+    window.sessionStorage.removeItem(SIGNOUT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+apiClient.interceptors.request.use((config) => {
+  const session = getAuthSession();
+  if (session?.token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${session.token}`;
+  }
+  return config;
+});
+
+// Authenticate user against backend API with safe demo fallback if auth route is not yet deployed
+export const loginAdmin = async ({ email, password }) => {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  try {
+    const { data } = await apiClient.post('/auth/login', {
+      email: normalizedEmail,
+      password,
+    });
+    if (data?.token && data?.user) {
+      setAuthSession({ token: data.token, user: data.user });
+    }
+    return data;
+  } catch (error) {
+    if (
+      error?.response?.status === 404 &&
+      normalizedEmail === 'admin@bmdudigital.com' &&
+      password === 'bmdu-admin-2026'
+    ) {
+      const fallbackSession = {
+        token: `bmdu-session-${Date.now()}`,
+        user: {
+          id: 'default-admin',
+          name: 'Admin User',
+          email: 'admin@bmdudigital.com',
+          role: 'Admin',
+        },
+      };
+      setAuthSession(fallbackSession);
+      return { success: true, ...fallbackSession };
+    }
+    throw error;
+  }
+};
+
+export const registerAdmin = async ({ name, email, password }) => {
+  const { data } = await apiClient.post('/auth/register', {
+    name: String(name || '').trim(),
+    email: String(email || '').trim().toLowerCase(),
+    password,
+  });
+  if (data?.token && data?.user) {
+    setAuthSession({ token: data.token, user: data.user });
+  }
+  return data;
+};
+
 // Extract a readable error message from Axios or generic errors
 export const getApiErrorMessage = (error, fallback = 'An unexpected error occurred.') => {
   if (error?.response?.data?.message) {
