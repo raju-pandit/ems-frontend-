@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Loader2, Plus, X } from 'lucide-react';
 import { validateEmployeeForm } from '../services/employeeApi';
 
 const COUNTRY_CODES = [
@@ -35,10 +35,29 @@ const SUGGESTED_DEPARTMENTS = [
   'Design',
   'Operations',
   'Human Resources',
-  'Marketing',
-  'Sales',
-  'Finance',
 ];
+
+const SUGGESTED_DESIGNATIONS = [
+  'Senior MERN Developer',
+  'Frontend Developer',
+  'Backend Developer',
+  'UI/UX Designer',
+  'Product Manager',
+];
+
+// Deduplicate suggestions case-insensitively while preserving priority order.
+const mergeSuggestions = (...lists) => {
+  const unique = new Map();
+  lists.flat().forEach((item) => {
+    const trimmed = String(item || '').trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (!unique.has(key)) {
+      unique.set(key, trimmed);
+    }
+  });
+  return Array.from(unique.values());
+};
 
 const toDateInputValue = (dateValue) => {
   if (!dateValue) return '';
@@ -57,12 +76,177 @@ const INITIAL_FORM = {
   status: 'Active',
 };
 
+function SuggestionInput({
+  id,
+  name,
+  label,
+  value,
+  placeholder,
+  suggestions,
+  error,
+  inputClassName,
+  onChangeValue,
+  onAddCustom,
+}) {
+  const [open, setOpen] = useState(false);
+  const [filterActive, setFilterActive] = useState(false);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutsideClick = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setOpen(false);
+        setFilterActive(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [open]);
+
+  const trimmedValue = String(value || '').trim();
+  const normalizedQuery = trimmedValue.toLowerCase();
+  const exactMatch = suggestions.some((item) => item.toLowerCase() === normalizedQuery);
+  const filteredOptions =
+    filterActive && normalizedQuery
+      ? suggestions.filter((item) => item.toLowerCase().includes(normalizedQuery))
+      : suggestions;
+  const visibleOptions = filteredOptions.slice(0, 5);
+  const canAddCustom = trimmedValue.length >= 2 && !exactMatch;
+
+  const handleSelectOption = (option) => {
+    onChangeValue(option);
+    setFilterActive(false);
+    setOpen(false);
+  };
+
+  const handleCreateCustom = () => {
+    if (!canAddCustom) return;
+    onAddCustom(trimmedValue);
+    onChangeValue(trimmedValue);
+    setFilterActive(false);
+    setOpen(false);
+  };
+
+  return (
+    <div ref={containerRef} className="relative flex flex-col gap-1">
+      <label
+        htmlFor={id}
+        className="font-label text-[12px] font-medium tracking-[0.1px] text-[#434655]"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${id}-listbox`}
+          aria-autocomplete="list"
+          autoComplete="off"
+          required
+          value={value}
+          onFocus={() => {
+            setOpen(true);
+            setFilterActive(false);
+          }}
+          onChange={(event) => {
+            onChangeValue(event.target.value);
+            setFilterActive(true);
+            setOpen(true);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && open) {
+              event.preventDefault();
+              event.stopPropagation();
+              setOpen(false);
+              setFilterActive(false);
+            } else if (event.key === 'Enter' && open && canAddCustom) {
+              event.preventDefault();
+              handleCreateCustom();
+            }
+          }}
+          placeholder={placeholder}
+          className={`${inputClassName} pr-8`}
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={open ? 'Hide options' : 'Show options'}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            setFilterActive(false);
+            setOpen((prev) => !prev);
+          }}
+          className="absolute inset-y-0 right-0 flex items-center px-2.5 text-[#747686] transition-colors hover:text-[#131B2E]"
+        >
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+
+      {open && (visibleOptions.length > 0 || canAddCustom) && (
+        <div
+          id={`${id}-listbox`}
+          role="listbox"
+          aria-label="Suggestions"
+          className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-[6px] border border-[#C4C5D7] bg-[#FFFFFF] shadow-lg"
+        >
+          {visibleOptions.length > 0 && (
+            <div className="max-h-40 overflow-y-auto py-1">
+              {visibleOptions.map((option) => {
+                const isSelected = option.toLowerCase() === normalizedQuery;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => handleSelectOption(option)}
+                    className={`flex w-full items-center justify-between px-3 py-1.5 text-left font-body text-[12.5px] transition-colors ${
+                      isSelected
+                        ? 'bg-[#EEF2FF] font-medium text-[#0037B0]'
+                        : 'font-normal text-[#131B2E] hover:bg-[#F2F3FF]'
+                    }`}
+                  >
+                    <span className="truncate">{option}</span>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#0037B0]" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {canAddCustom && (
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={handleCreateCustom}
+              className={`flex w-full items-center gap-1.5 px-3 py-2 text-left font-body text-[12.5px] font-medium text-[#0037B0] transition-colors hover:bg-[#EEF2FF] ${
+                visibleOptions.length > 0 ? 'border-t border-[#E1E2EC]' : ''
+              }`}
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Add "{trimmedValue}"</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {error && <span className="text-[11.5px] text-[#BA1A1A]">{error}</span>}
+    </div>
+  );
+}
+
 export default function EmployeeForm({
   isOpen,
   onClose,
   onSubmit,
   initialData = null,
   departments = [],
+  designations = [],
   submitting = false,
   serverError = '',
 }) {
@@ -70,6 +254,8 @@ export default function EmployeeForm({
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [countryCode, setCountryCode] = useState('+91');
   const [localPhone, setLocalPhone] = useState('');
+  const [customDepartments, setCustomDepartments] = useState([]);
+  const [customDesignations, setCustomDesignations] = useState([]);
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -101,6 +287,7 @@ export default function EmployeeForm({
   useEffect(() => {
     if (!isOpen) return undefined;
     const handleKeyDown = (event) => {
+      if (event.defaultPrevented) return;
       if (event.key === 'Escape' && !submitting) {
         onClose();
       }
@@ -111,16 +298,28 @@ export default function EmployeeForm({
 
   if (!isOpen) return null;
 
-  const departmentSuggestions = Array.from(
-    new Set([...departments, ...SUGGESTED_DEPARTMENTS])
-  ).sort((a, b) => a.localeCompare(b));
+  const departmentSuggestions = mergeSuggestions(
+    customDepartments,
+    SUGGESTED_DEPARTMENTS,
+    departments
+  );
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  const designationSuggestions = mergeSuggestions(
+    customDesignations,
+    SUGGESTED_DESIGNATIONS,
+    designations
+  );
+
+  const updateFieldValue = (name, value) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
+  };
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    updateFieldValue(name, value);
   };
 
   const handleCountryCodeChange = (event) => {
@@ -164,12 +363,12 @@ export default function EmployeeForm({
   };
 
   const inputClass = (field, mono = false) =>
-    `w-full rounded-[6px] border bg-[#FFFFFF] px-3 py-1.5 text-[#131B2E] placeholder:text-[#747686] focus:outline-none focus:ring-1 ${
-      mono ? 'font-mono text-[13px]' : 'font-body text-[13px]'
+    `w-full rounded-[6px] border bg-[#FFFFFF] px-3 py-1.5 font-normal text-[13px] text-[#131B2E] placeholder:font-body placeholder:font-normal placeholder:text-[#94A3B8] transition-colors duration-150 focus:outline-none ${
+      mono ? 'font-mono' : 'font-body'
     } ${
       errors[field]
-        ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]'
-        : 'border-[#C4C5D7] focus:border-[#0037B0] focus:ring-[#0037B0]'
+        ? 'border-[#BA1A1A] focus:border-[#BA1A1A]'
+        : 'border-[#C4C5D7] focus:border-[#0037B0]'
     }`;
 
   return (
@@ -181,11 +380,11 @@ export default function EmployeeForm({
       onClick={() => !submitting && onClose()}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[8px] border border-[#C4C5D7] bg-[#FFFFFF] text-[#131B2E] shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-[8px] border border-[#C4C5D7] bg-[#FFFFFF] text-[#131B2E] shadow-xl sm:overflow-visible"
         onClick={(e) => e.stopPropagation()}
       >
-        <form onSubmit={handleFormSubmit} noValidate className="flex max-h-[90vh] flex-col">
-          <header className="flex shrink-0 items-center justify-between border-b border-[#C4C5D7] px-5 py-3.5">
+        <form onSubmit={handleFormSubmit} noValidate className="flex max-h-[90vh] flex-col sm:overflow-visible">
+          <header className="flex shrink-0 items-center justify-between rounded-t-[8px] border-b border-[#E1E2EC] px-5 py-3.5">
             <h2
               id="form-modal-title"
               className="font-headline text-[18px] font-semibold leading-[24px] tracking-[-0.2px] text-[#131B2E]"
@@ -203,10 +402,10 @@ export default function EmployeeForm({
             </button>
           </header>
 
-          <div className="flex-1 space-y-3.5 overflow-y-auto p-5">
+          <div className="flex-1 space-y-3.5 overflow-y-auto p-5 sm:overflow-visible">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
+                <span className="font-label text-[12px] font-medium tracking-[0.1px] text-[#434655]">
                   Employee Name *
                 </span>
                 <input
@@ -215,14 +414,14 @@ export default function EmployeeForm({
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="e.g. Priya Nair"
+                  placeholder="Enter full name"
                   className={inputClass('name')}
                 />
                 {errors.name && <span className="text-[11.5px] text-[#BA1A1A]">{errors.name}</span>}
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
+                <span className="font-label text-[12px] font-medium tracking-[0.1px] text-[#434655]">
                   Email Address *
                 </span>
                 <input
@@ -231,7 +430,7 @@ export default function EmployeeForm({
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="name@bmdudigital.com"
+                  placeholder="employee@bmdudigital.com"
                   className={inputClass('email')}
                 />
                 {errors.email && (
@@ -240,19 +439,21 @@ export default function EmployeeForm({
               </label>
 
               <div className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
+                <span className="font-label text-[12px] font-medium tracking-[0.1px] text-[#434655]">
                   Phone Number *
                 </span>
-                <div className="flex">
+                <div
+                  className={`flex overflow-hidden rounded-[6px] border bg-[#FFFFFF] transition-colors duration-150 ${
+                    errors.phone
+                      ? 'border-[#BA1A1A] focus-within:border-[#BA1A1A]'
+                      : 'border-[#C4C5D7] focus-within:border-[#0037B0]'
+                  }`}
+                >
                   <select
                     aria-label="Country code"
                     value={countryCode}
                     onChange={handleCountryCodeChange}
-                    className={`rounded-l-[6px] border border-r-0 bg-[#F2F3FF] px-2 py-1.5 font-mono text-[12.5px] font-medium text-[#131B2E] focus:outline-none focus:ring-1 ${
-                      errors.phone
-                        ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]'
-                        : 'border-[#C4C5D7] focus:border-[#0037B0] focus:ring-[#0037B0]'
-                    }`}
+                    className="border-r border-[#E1E2EC] bg-[#F8F9FF] px-2 py-1.5 font-mono text-[12.5px] font-normal text-[#131B2E] focus:outline-none"
                   >
                     {COUNTRY_CODES.map((item) => (
                       <option key={item.code} value={item.code}>
@@ -268,13 +469,11 @@ export default function EmployeeForm({
                     value={localPhone}
                     onChange={handleLocalPhoneChange}
                     maxLength={countryCode === '+91' ? 10 : 12}
-                    placeholder="9876543210"
+                    placeholder={
+                      countryCode === '+91' ? '10-digit number' : 'Mobile number'
+                    }
                     aria-label="Phone Number *"
-                    className={`w-full rounded-r-[6px] border bg-[#FFFFFF] px-3 py-1.5 font-mono text-[13px] text-[#131B2E] placeholder:text-[#747686] focus:outline-none focus:ring-1 ${
-                      errors.phone
-                        ? 'border-[#BA1A1A] focus:border-[#BA1A1A] focus:ring-[#BA1A1A]'
-                        : 'border-[#C4C5D7] focus:border-[#0037B0] focus:ring-[#0037B0]'
-                    }`}
+                    className="w-full bg-transparent px-3 py-1.5 font-mono text-[13px] font-normal text-[#131B2E] placeholder:font-body placeholder:font-normal placeholder:text-[#94A3B8] focus:outline-none"
                   />
                 </div>
                 {errors.phone && (
@@ -283,7 +482,7 @@ export default function EmployeeForm({
               </div>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
+                <span className="font-label text-[12px] font-medium tracking-[0.1px] text-[#434655]">
                   Joining Date *
                 </span>
                 <input
@@ -299,51 +498,39 @@ export default function EmployeeForm({
                 )}
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
-                  Department *
-                </span>
-                <input
-                  name="department"
-                  type="text"
-                  list="department-options"
-                  required
-                  value={formData.department}
-                  onChange={handleChange}
-                  placeholder="Engineering"
-                  className={inputClass('department')}
-                />
-                <datalist id="department-options">
-                  {departmentSuggestions.map((dept) => (
-                    <option key={dept} value={dept} />
-                  ))}
-                </datalist>
-                {errors.department && (
-                  <span className="text-[11.5px] text-[#BA1A1A]">{errors.department}</span>
-                )}
-              </label>
+              <SuggestionInput
+                id="employee-department-input"
+                name="department"
+                label="Department *"
+                value={formData.department}
+                placeholder="Select or type department"
+                suggestions={departmentSuggestions}
+                error={errors.department}
+                inputClassName={inputClass('department')}
+                onChangeValue={(nextVal) => updateFieldValue('department', nextVal)}
+                onAddCustom={(customVal) =>
+                  setCustomDepartments((prev) => mergeSuggestions(customVal, prev))
+                }
+              />
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
-                  Designation *
-                </span>
-                <input
-                  name="designation"
-                  type="text"
-                  required
-                  value={formData.designation}
-                  onChange={handleChange}
-                  placeholder="e.g. Senior MERN Developer"
-                  className={inputClass('designation')}
-                />
-                {errors.designation && (
-                  <span className="text-[11.5px] text-[#BA1A1A]">{errors.designation}</span>
-                )}
-              </label>
+              <SuggestionInput
+                id="employee-designation-input"
+                name="designation"
+                label="Designation *"
+                value={formData.designation}
+                placeholder="Select or type designation"
+                suggestions={designationSuggestions}
+                error={errors.designation}
+                inputClassName={inputClass('designation')}
+                onChangeValue={(nextVal) => updateFieldValue('designation', nextVal)}
+                onAddCustom={(customVal) =>
+                  setCustomDesignations((prev) => mergeSuggestions(customVal, prev))
+                }
+              />
             </div>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] font-bold tracking-[0.2px] text-[#131B2E]">
+              <span className="font-label text-[12px] font-medium tracking-[0.1px] text-[#434655]">
                 Status *
               </span>
               <select
@@ -368,7 +555,7 @@ export default function EmployeeForm({
             )}
           </div>
 
-          <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[#C4C5D7] bg-[#F2F3FF] px-5 py-3.5">
+          <footer className="flex shrink-0 items-center justify-end gap-2.5 rounded-b-[8px] border-t border-[#E1E2EC] bg-[#F2F3FF] px-5 py-3.5">
             <button
               type="button"
               onClick={onClose}

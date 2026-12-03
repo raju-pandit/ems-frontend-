@@ -1032,6 +1032,9 @@ export default function Dashboard() {
         onSubmit={handleFormSubmit}
         initialData={editingEmployee}
         departments={departments}
+        designations={Array.from(
+          new Set(employees.map((item) => item.designation).filter(Boolean))
+        )}
         submitting={formSubmitting}
         serverError={formServerError}
       />
