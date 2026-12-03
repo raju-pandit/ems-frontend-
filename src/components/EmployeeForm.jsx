@@ -449,18 +449,24 @@ export default function EmployeeForm({
                       : 'border-[#C4C5D7] focus-within:border-[#0037B0]'
                   }`}
                 >
-                  <select
-                    aria-label="Country code"
-                    value={countryCode}
-                    onChange={handleCountryCodeChange}
-                    className="border-r border-[#E1E2EC] bg-[#F8F9FF] px-2 py-1.5 font-mono text-[12.5px] font-normal text-[#131B2E] focus:outline-none"
-                  >
-                    {COUNTRY_CODES.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative flex shrink-0 items-center border-r border-[#E1E2EC] bg-[#F8F9FF]">
+                    <div className="flex items-center gap-1 px-2 py-1.5 font-mono text-[12.5px] font-normal text-[#131B2E]">
+                      <span>{countryCode}</span>
+                      <ChevronDown className="h-3 w-3 text-[#747686]" aria-hidden="true" />
+                    </div>
+                    <select
+                      aria-label="Country code"
+                      value={countryCode}
+                      onChange={handleCountryCodeChange}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+                    >
+                      {COUNTRY_CODES.map((item) => (
+                        <option key={item.code} value={item.code}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <input
                     name="phone"
                     type="tel"
